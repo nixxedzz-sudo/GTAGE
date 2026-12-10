@@ -1,4 +1,6 @@
-export class AudioSystem {
+window.Game = window.Game || {};
+
+window.Game.AudioSystem = class AudioSystem {
     constructor() {
         this.ctx = null;
         this.master = null;
@@ -115,7 +117,6 @@ export class AudioSystem {
         this.osc2.start(now);
         this.subOsc.start(now);
 
-        // Pneus / Drift
         this.tireSource = this.ctx.createBufferSource();
         this.tireSource.buffer = this.noiseBuffer;
         this.tireSource.loop = true;
@@ -141,7 +142,6 @@ export class AudioSystem {
         const now = this.ctx.currentTime;
         const r = Math.min(Math.abs(speedRatio), 1.3);
 
-        // 4 marchas simuladas no giro
         const gearPos = (r * 4) % 1;
         const rpm = r * 0.72 + gearPos * 0.28;
 
@@ -315,4 +315,4 @@ export class AudioSystem {
         osc.start(now);
         osc.stop(now + 0.16);
     }
-}
+};
