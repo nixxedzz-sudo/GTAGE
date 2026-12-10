@@ -3,15 +3,8 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>VICE HORIZON 3D — GitHub Edition</title>
+    <title>VICE HORIZON 3D</title>
     <link rel="stylesheet" href="style.css">
-    <script type="importmap">
-    {
-        "imports": {
-            "three": "https://unpkg.com/three@0.169.0/build/three.module.js"
-        }
-    }
-    </script>
 </head>
 <body>
     <!-- Menu Principal -->
@@ -53,6 +46,12 @@
 
     <div id="game-container"></div>
 
-    <script type="module" src="./js/main.js"></script>
+    <!-- Three.js Clássico (Funciona com 2 cliques e no GitHub Pages) -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <script src="./js/audio.js"></script>
+    <script src="./js/world.js"></script>
+    <script src="./js/vehicle.js"></script>
+    <script src="./js/character.js"></script>
+    <script src="./js/main.js"></script>
 </body>
 </html>
