@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Mini GTA 3D - Web</title>
+    <title>VICE WEB 3D — Cidade & Direção</title>
     <link rel="stylesheet" href="style.css">
 </head>
 <body>
@@ -16,7 +16,7 @@
         </div>
     </div>
 
-    <!-- Tela de Controles (Oculta inicialmente) -->
+    <!-- Tela de Controles -->
     <div id="controls-modal" class="overlay hidden">
         <div class="menu-box">
             <h2>CONTROLES</h2>
@@ -24,27 +24,28 @@
                 <li><span>W, A, S, D</span> Mover / Dirigir</li>
                 <li><span>ESPAÇO</span> Pular / Freio de mão</li>
                 <li><span>F</span> Entrar / Sair do carro</li>
-                <li><span>H</span> Buzinar (no carro)</li>
+                <li><span>H</span> Buzina bitonal</li>
                 <li><span>MOUSE</span> Girar câmera (clique na tela)</li>
-                <li><span>ESC</span> Pausar / Voltar ao menu</li>
+                <li><span>ESC</span> Pausar / Menu</li>
             </ul>
             <button id="btn-back" class="menu-btn primary">VOLTAR</button>
         </div>
     </div>
 
-    <!-- Interface do Usuário (HUD) -->
+    <!-- HUD -->
     <div id="hud" class="hidden">
         <div class="top-right">
             <div id="money">$ 000000</div>
             <div id="wanted">★☆☆☆☆</div>
+            <div id="speedometer">0 KM/H</div>
         </div>
-        <div id="status-msg">A pé</div>
+        <div id="status-msg">A PÉ</div>
     </div>
 
     <!-- Container do Jogo 3D -->
     <div id="game-container"></div>
 
-    <!-- Importação do Three.js via CDN -->
+    <!-- Three.js r128 via CDN -->
     <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
     <script src="game.js"></script>
 </body>
