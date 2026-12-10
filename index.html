@@ -7,30 +7,57 @@
     <link rel="stylesheet" href="style.css">
 </head>
 <body>
-    <!-- Menu Principal -->
-    <div id="main-menu" class="overlay">
-        <div class="menu-box">
-            <div class="badge">ULTRA TEXTURES • 3D</div>
-            <h1 class="game-title">VICE<br><span>HORIZON</span></h1>
-            <button id="btn-play" class="menu-btn primary">JOGAR</button>
-            <button id="btn-controls" class="menu-btn">CONTROLES</button>
+    <!-- Menu Principal Estilo Jogo Real -->
+    <div id="main-menu" class="menu-screen">
+        <div class="menu-backdrop"></div>
+        <div class="menu-sidebar">
+            <div class="studio-tag">VICE HORIZON STUDIOS • BUILD 0.4</div>
+            <h1 class="logo-title">
+                VICE<br>
+                <span>HORIZON</span>
+            </h1>
+            <p class="logo-sub">SANCTUARY DISTRICT — OPEN WORLD 3D</p>
+
+            <nav class="menu-nav">
+                <button id="btn-play" class="btn-game primary">
+                    <span class="btn-indicator"></span>
+                    JOGAR
+                </button>
+                <button id="btn-controls" class="btn-game">
+                    <span class="btn-indicator"></span>
+                    CONTROLES
+                </button>
+            </nav>
+
+            <div class="menu-footer">
+                <span>ÁUDIO WEB 3D ATIVO</span>
+                <span>•</span>
+                <span>CÂMERA LIVRE 360°</span>
+            </div>
         </div>
     </div>
 
     <!-- Modal de Controles -->
-    <div id="controls-modal" class="overlay hidden">
-        <div class="menu-box">
-            <h2>CONTROLES</h2>
-            <ul class="controls-list">
-                <li><span>W, A, S, D</span> Mover / Dirigir</li>
-                <li><span>SHIFT</span> Correr (a pé) / Turbo leve (carro)</li>
-                <li><span>ESPAÇO</span> Pular / Freio de mão (Drift)</li>
-                <li><span>F</span> Entrar / Sair do carro</li>
-                <li><span>H</span> Buzina bitonal</li>
-                <li><span>MOUSE</span> Girar câmera (clique na tela)</li>
-                <li><span>ESC</span> Pausar / Voltar ao menu</li>
+    <div id="controls-modal" class="menu-screen hidden">
+        <div class="menu-backdrop"></div>
+        <div class="menu-sidebar controls-panel">
+            <div class="studio-tag">CONFIGURAÇÃO DE COMANDOS</div>
+            <h2 class="panel-heading">CONTROLES</h2>
+
+            <ul class="keybind-list">
+                <li><span>W A S D</span><strong>Mover / Dirigir</strong></li>
+                <li><span>SHIFT</span><strong>Correr / Impulso</strong></li>
+                <li><span>ESPAÇO</span><strong>Pular / Freio de mão</strong></li>
+                <li><span>F</span><strong>Entrar / Sair do carro</strong></li>
+                <li><span>H</span><strong>Buzina bitonal</strong></li>
+                <li><span>MOUSE</span><strong>Câmera livre (360° + cima/baixo)</strong></li>
+                <li><span>ESC</span><strong>Pausar / Voltar ao menu</strong></li>
             </ul>
-            <button id="btn-back" class="menu-btn primary">VOLTAR</button>
+
+            <button id="btn-back" class="btn-game primary">
+                <span class="btn-indicator"></span>
+                VOLTAR AO MENU
+            </button>
         </div>
     </div>
 
@@ -46,7 +73,6 @@
 
     <div id="game-container"></div>
 
-    <!-- Three.js Clássico (Funciona com 2 cliques e no GitHub Pages) -->
     <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
     <script src="./js/audio.js"></script>
     <script src="./js/world.js"></script>
