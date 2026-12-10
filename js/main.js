@@ -2,7 +2,7 @@
     const { AudioSystem, buildWorld, createSportsCar, ArticulatedCharacter, MAP_LIMIT } = window.Game;
 
     const scene = new THREE.Scene();
-    const camera = new THREE.PerspectiveCamera(62, window.innerWidth / window.innerHeight, 0.1, 1000);
+    const camera = new THREE.PerspectiveCamera(62, window.innerWidth / window.innerHeight, 0.25, 1000);
 
     const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
     renderer.setSize(window.innerWidth, window.innerHeight);
@@ -17,10 +17,12 @@
     const audio = new AudioSystem();
     const { colliders, pickups } = buildWorld(scene, renderer);
 
+    // Jogador com base dos sapatos exatamente em y = 0.00
     const player = new ArticulatedCharacter();
-    player.root.position.set(0, 0.45, 5.5);
+    player.root.position.set(0, 0, 5.5);
     scene.add(player.root);
 
+    // Carro com rodas apoiadas exatamente em y = 0.00
     const car = createSportsCar(renderer);
     car.position.set(6, 0, 0);
     scene.add(car);
@@ -31,7 +33,10 @@
     let carSpeed = 0;
     let playerVelY = 0;
     let isGrounded = true;
+
+    // Câmera livre: yaw (horizontal 360°) e pitch (vertical: olhar para cima e para baixo)
     let cameraYaw = 0;
+    let cameraPitch = 0.24;
     let menuAngle = 0;
     const keys = {};
 
@@ -42,16 +47,31 @@
     const statusEl = document.getElementById('status-msg');
     const moneyEl = document.getElementById('money');
 
-    document.getElementById('btn-play').addEventListener('click', () => {
-        audio.init();
+    function enterGame() {
         isPlaying = true;
         mainMenu.classList.add('hidden');
+        controlsModal.classList.add('hidden');
         hud.classList.remove('hidden');
-        if (inCar) audio.startCar();
-        if (renderer.domElement.requestPointerLock) {
-            renderer.domElement.requestPointerLock();
-        }
-    });
+        try {
+            audio.init();
+            if (inCar) audio.startCar();
+        } catch (_) {}
+        try {
+            if (renderer.domElement.requestPointerLock) {
+                renderer.domElement.requestPointerLock();
+            }
+        } catch (_) {}
+    }
+
+    function openMenu() {
+        isPlaying = false;
+        try { audio.stopCar(); } catch (_) {}
+        hud.classList.add('hidden');
+        controlsModal.classList.add('hidden');
+        mainMenu.classList.remove('hidden');
+    }
+
+    document.getElementById('btn-play').addEventListener('click', enterGame);
 
     document.getElementById('btn-controls').addEventListener('click', () => {
         mainMenu.classList.add('hidden');
@@ -65,6 +85,10 @@
 
     window.addEventListener('keydown', (e) => {
         keys[e.code] = true;
+        if (e.code === 'Escape' && isPlaying) {
+            openMenu();
+            return;
+        }
         if (!isPlaying) return;
         if (e.code === 'KeyF') toggleVehicle();
         if (e.code === 'KeyH' && inCar) audio.playHorn();
@@ -76,28 +100,33 @@
 
     renderer.domElement.addEventListener('click', () => {
         if (isPlaying && renderer.domElement.requestPointerLock) {
-            renderer.domElement.requestPointerLock();
+            try { renderer.domElement.requestPointerLock(); } catch (_) {}
         }
     });
 
     document.addEventListener('pointerlockchange', () => {
         if (document.pointerLockElement !== renderer.domElement && isPlaying) {
-            isPlaying = false;
-            audio.stopCar();
-            hud.classList.add('hidden');
-            mainMenu.classList.remove('hidden');
+            openMenu();
         }
     });
 
+    // Movimento livre do mouse (horizontal 360° e vertical limitada entre olhar pro chão e pro céu)
     document.addEventListener('mousemove', (e) => {
-        if (isPlaying && document.pointerLockElement === renderer.domElement) {
-            cameraYaw -= e.movementX * 0.0045;
-        }
+        if (!isPlaying) return;
+        const activeLock = document.pointerLockElement === renderer.domElement || e.buttons > 0;
+        if (!activeLock) return;
+
+        cameraYaw -= e.movementX * 0.0045;
+        cameraPitch = THREE.MathUtils.clamp(
+            cameraPitch + e.movementY * 0.0038,
+            -0.45,
+            1.15
+        );
     });
 
     function toggleVehicle() {
         if (!inCar) {
-            if (player.root.position.distanceTo(car.position) < 4.7) {
+            if (player.root.position.distanceTo(car.position) < 4.9) {
                 inCar = true;
                 player.root.visible = false;
                 statusEl.innerText = 'DIRIGINDO — ESPORTIVO';
@@ -108,11 +137,11 @@
         } else {
             inCar = false;
             player.root.visible = true;
-            const offset = new THREE.Vector3(-2.4, 0.45, 0).applyAxisAngle(new THREE.Vector3(0, 1, 0), car.rotation.y);
+            const offset = new THREE.Vector3(-2.6, 0, 0).applyAxisAngle(new THREE.Vector3(0, 1, 0), car.rotation.y);
             player.root.position.copy(car.position).add(offset);
             player.root.position.x = THREE.MathUtils.clamp(player.root.position.x, -MAP_LIMIT + 3.5, MAP_LIMIT - 3.5);
             player.root.position.z = THREE.MathUtils.clamp(player.root.position.z, -MAP_LIMIT + 3.5, MAP_LIMIT - 3.5);
-            player.root.position.y = 0.45;
+            player.root.position.y = 0;
             statusEl.innerText = 'A PÉ';
             statusEl.style.borderLeftColor = '#e67e22';
             speedEl.innerText = '0 KM/H';
@@ -121,37 +150,95 @@
         }
     }
 
-    function collidesAt(pos, radius) {
+    function getCarBox() {
+        return new THREE.Box3(
+            new THREE.Vector3(car.position.x - 2.25, 0, car.position.z - 2.55),
+            new THREE.Vector3(car.position.x + 2.25, 2.0, car.position.z + 2.55)
+        );
+    }
+
+    function collidesAt(pos, radius, ignoreCar = false) {
         if (
-            pos.x - radius < -MAP_LIMIT + 2.2 ||
-            pos.x + radius > MAP_LIMIT - 2.2 ||
-            pos.z - radius < -MAP_LIMIT + 2.2 ||
-            pos.z + radius > MAP_LIMIT - 2.2
+            pos.x - radius < -MAP_LIMIT + 2.3 ||
+            pos.x + radius > MAP_LIMIT - 2.3 ||
+            pos.z - radius < -MAP_LIMIT + 2.3 ||
+            pos.z + radius > MAP_LIMIT - 2.3
         ) {
             return true;
         }
+
         const box = new THREE.Box3(
             new THREE.Vector3(pos.x - radius, 0, pos.z - radius),
-            new THREE.Vector3(pos.x + radius, 3, pos.z + radius)
+            new THREE.Vector3(pos.x + radius, 2.5, pos.z + radius)
         );
+
         for (let i = 0; i < colliders.length; i++) {
             if (box.intersectsBox(colliders[i])) return true;
         }
+
+        if (!ignoreCar && !inCar && box.intersectsBox(getCarBox())) {
+            return true;
+        }
+
         return false;
     }
 
-    function followCamera(targetPos, yaw, dist, height, lerpAlpha) {
-        const desired = new THREE.Vector3(
-            targetPos.x + Math.sin(yaw) * -dist,
-            targetPos.y + height,
-            targetPos.z + Math.cos(yaw) * -dist
-        );
-        desired.x = THREE.MathUtils.clamp(desired.x, -MAP_LIMIT + 1.5, MAP_LIMIT - 1.5);
-        desired.z = THREE.MathUtils.clamp(desired.z, -MAP_LIMIT + 1.5, MAP_LIMIT - 1.5);
-        desired.y = Math.max(desired.y, 1.2);
+    // Impede a câmera de entrar dentro de muros ou prédios (raycast + passo seguro)
+    function resolveCameraPosition(targetPos, yaw, pitch, maxDist) {
+        const pivot = new THREE.Vector3(targetPos.x, targetPos.y + 1.45, targetPos.z);
 
-        camera.position.lerp(desired, lerpAlpha);
-        camera.lookAt(targetPos.x, targetPos.y + 1.4, targetPos.z);
+        const horizDist = Math.cos(pitch) * maxDist;
+        const vertOffset = Math.sin(pitch) * maxDist;
+
+        const desired = new THREE.Vector3(
+            pivot.x + Math.sin(yaw) * -horizDist,
+            Math.max(0.65, pivot.y + vertOffset),
+            pivot.z + Math.cos(yaw) * -horizDist
+        );
+
+        // Mantém a câmera dentro do perímetro da barreira
+        desired.x = THREE.MathUtils.clamp(desired.x, -MAP_LIMIT + 2.6, MAP_LIMIT - 2.6);
+        desired.z = THREE.MathUtils.clamp(desired.z, -MAP_LIMIT + 2.6, MAP_LIMIT - 2.6);
+
+        // Avança a partir do alvo até a posição desejada e para antes de encostar em prédio/muro
+        const dir = desired.clone().sub(pivot);
+        const totalLen = dir.length();
+        if (totalLen > 0.001) {
+            dir.normalize();
+            const steps = 18;
+            const stepSize = totalLen / steps;
+            const testPt = new THREE.Vector3();
+            const camMargin = 0.65;
+
+            for (let i = 1; i <= steps; i++) {
+                testPt.copy(pivot).addScaledVector(dir, i * stepSize);
+                const camBox = new THREE.Box3(
+                    new THREE.Vector3(testPt.x - camMargin, testPt.y - 0.35, testPt.z - camMargin),
+                    new THREE.Vector3(testPt.x + camMargin, testPt.y + 0.35, testPt.z + camMargin)
+                );
+
+                let hit = false;
+                for (let c = 0; c < colliders.length; c++) {
+                    if (camBox.intersectsBox(colliders[c])) {
+                        hit = true;
+                        break;
+                    }
+                }
+
+                if (hit) {
+                    const safeDist = Math.max(1.2, (i - 1) * stepSize);
+                    desired.copy(pivot).addScaledVector(dir, safeDist);
+                    break;
+                }
+            }
+        }
+
+        desired.x = THREE.MathUtils.clamp(desired.x, -MAP_LIMIT + 2.6, MAP_LIMIT - 2.6);
+        desired.z = THREE.MathUtils.clamp(desired.z, -MAP_LIMIT + 2.6, MAP_LIMIT - 2.6);
+        desired.y = Math.max(0.65, desired.y);
+
+        camera.position.lerp(desired, 0.35);
+        camera.lookAt(pivot);
     }
 
     function animate() {
@@ -194,7 +281,7 @@
             const forward = new THREE.Vector3(0, 0, 1).applyAxisAngle(new THREE.Vector3(0, 1, 0), car.rotation.y);
             const nextPos = car.position.clone().addScaledVector(forward, carSpeed);
 
-            if (!collidesAt(nextPos, 2.2)) {
+            if (!collidesAt(nextPos, 2.2, true)) {
                 car.position.copy(nextPos);
             } else {
                 const impact = Math.abs(carSpeed) / maxSpeed;
@@ -202,7 +289,7 @@
                 carSpeed = -carSpeed * 0.42;
             }
 
-            followCamera(car.position, car.rotation.y + cameraYaw, 10.8, 5.2, 0.16);
+            resolveCameraPosition(car.position, car.rotation.y + cameraYaw, cameraPitch, 10.5);
         } else {
             const running = Boolean(keys['ShiftLeft'] || keys['ShiftRight']);
             const moveSpeed = running ? 0.38 : 0.23;
@@ -223,7 +310,7 @@
                 nextPos.x += Math.sin(angle) * moveSpeed;
                 nextPos.z += Math.cos(angle) * moveSpeed;
 
-                if (!collidesAt(nextPos, 0.55)) {
+                if (!collidesAt(nextPos, 0.55, false)) {
                     player.root.position.copy(nextPos);
                     moved = true;
                 }
@@ -236,10 +323,10 @@
             }
 
             player.root.position.y += playerVelY;
-            if (player.root.position.y > 0.45) {
+            if (player.root.position.y > 0) {
                 playerVelY -= 0.015;
             } else {
-                player.root.position.y = 0.45;
+                player.root.position.y = 0;
                 playerVelY = 0;
                 isGrounded = true;
             }
@@ -247,7 +334,7 @@
             const speedRatio = moved ? (running ? 1.0 : 0.5) : 0;
             player.updateAnimation(speedRatio, isGrounded, (isRun) => audio.playStep(isRun));
 
-            followCamera(player.root.position, cameraYaw, 6.2, 3.6, 0.2);
+            resolveCameraPosition(player.root.position, cameraYaw, cameraPitch, 6.2);
         }
 
         const activePos = inCar ? car.position : player.root.position;
