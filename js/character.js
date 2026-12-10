@@ -1,5 +1,14 @@
 (function () {
-    const { AudioSystem, buildWorld, createSportsCar, ArticulatedCharacter, MAP_LIMIT } = window.Game;
+    const AudioSystem = window.Game.AudioSystem;
+    const buildWorld = window.Game.buildWorld;
+    const createSportsCar = window.Game.createSportsCar;
+    const ArticulatedCharacter = window.Game.ArticulatedCharacter;
+    const MAP_LIMIT = window.Game.MAP_LIMIT;
+
+    if (typeof ArticulatedCharacter !== 'function') {
+        console.error('ArticulatedCharacter não foi carregado corretamente em js/character.js');
+        return;
+    }
 
     const scene = new THREE.Scene();
     const camera = new THREE.PerspectiveCamera(62, window.innerWidth / window.innerHeight, 0.25, 1000);
@@ -36,7 +45,6 @@
             }
         }
 
-        // Permite subir/ficar em cima do carro quando a pé e próximo ou acima do teto
         if (!inCar) {
             const roofTopY = car.position.y + CAR_ROOF_HEIGHT;
             const withinCarX = Math.abs(x - car.position.x) < 1.15 + radius * 0.5;
@@ -58,6 +66,8 @@
     scene.add(car);
 
     let isPlaying = false;
+    let enteringGame = false;
+    let pointerLockAcquired = false;
     let inCar = false;
     let money = 0;
     let carSpeed = 0;
@@ -77,25 +87,46 @@
     const statusEl = document.getElementById('status-msg');
     const moneyEl = document.getElementById('money');
 
-    function enterGame() {
-        isPlaying = true;
-        mainMenu.classList.add('hidden');
-        controlsModal.classList.add('hidden');
-        hud.classList.remove('hidden');
+    function tryRequestPointerLock() {
         try {
-            audio.init();
-            if (inCar) audio.startCar();
-        } catch (_) {}
-        try {
-            if (renderer.domElement.requestPointerLock) {
-                renderer.domElement.requestPointerLock();
+            if (renderer.domElement && renderer.domElement.requestPointerLock) {
+                const res = renderer.domElement.requestPointerLock();
+                if (res && typeof res.catch === 'function') {
+                    res.catch(() => {});
+                }
             }
         } catch (_) {}
     }
 
+    function enterGame() {
+        enteringGame = true;
+        isPlaying = true;
+        mainMenu.classList.add('hidden');
+        controlsModal.classList.add('hidden');
+        hud.classList.remove('hidden');
+
+        try {
+            audio.init();
+            if (inCar) audio.startCar();
+        } catch (_) {}
+
+        tryRequestPointerLock();
+
+        setTimeout(() => {
+            enteringGame = false;
+        }, 250);
+    }
+
     function openMenu() {
         isPlaying = false;
+        enteringGame = false;
+        pointerLockAcquired = false;
         try { audio.stopCar(); } catch (_) {}
+        try {
+            if (document.pointerLockElement && document.exitPointerLock) {
+                document.exitPointerLock();
+            }
+        } catch (_) {}
         hud.classList.add('hidden');
         controlsModal.classList.add('hidden');
         mainMenu.classList.remove('hidden');
@@ -129,13 +160,18 @@
     });
 
     renderer.domElement.addEventListener('click', () => {
-        if (isPlaying && renderer.domElement.requestPointerLock) {
-            try { renderer.domElement.requestPointerLock(); } catch (_) {}
+        if (isPlaying && document.pointerLockElement !== renderer.domElement) {
+            tryRequestPointerLock();
         }
     });
 
     document.addEventListener('pointerlockchange', () => {
-        if (document.pointerLockElement !== renderer.domElement && isPlaying) {
+        const locked = document.pointerLockElement === renderer.domElement;
+        if (locked) {
+            pointerLockAcquired = true;
+            return;
+        }
+        if (isPlaying && pointerLockAcquired && !enteringGame) {
             openMenu();
         }
     });
@@ -154,7 +190,6 @@
     });
 
     function getCarSideBox() {
-        // Caixa lateral/inferior do carro (abaixo do teto para permitir pular por cima)
         return new THREE.Box3(
             new THREE.Vector3(car.position.x - 2.15, car.position.y, car.position.z - 2.45),
             new THREE.Vector3(car.position.x + 2.15, car.position.y + CAR_ROOF_HEIGHT - 0.18, car.position.z + 2.45)
