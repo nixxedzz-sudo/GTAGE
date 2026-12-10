@@ -7,8 +7,9 @@
 
 body {
     overflow: hidden;
-    font-family: 'Arial Black', Impact, sans-serif;
+    font-family: 'Segoe UI', Arial, sans-serif;
     background-color: #07090d;
+    color: #ffffff;
 }
 
 #game-container {
@@ -21,129 +22,186 @@ body {
     display: none !important;
 }
 
-.overlay {
+/* Menu estilo jogo moderno (barra lateral esquerda sobre o mundo 3D) */
+.menu-screen {
+    position: fixed;
+    inset: 0;
+    z-index: 30;
+    display: flex;
+    align-items: stretch;
+}
+
+.menu-backdrop {
     position: absolute;
     inset: 0;
-    background: radial-gradient(circle at center, rgba(16, 22, 32, 0.58) 0%, rgba(4, 6, 10, 0.92) 100%);
+    background:
+        linear-gradient(90deg, rgba(6, 9, 14, 0.94) 0%, rgba(6, 9, 14, 0.72) 42%, rgba(6, 9, 14, 0.18) 100%),
+        linear-gradient(180deg, rgba(0, 0, 0, 0.35) 0%, rgba(0, 0, 0, 0.65) 100%);
+    pointer-events: none;
+}
+
+.menu-sidebar {
+    position: relative;
+    z-index: 2;
+    width: min(460px, 100vw);
+    padding: 48px 44px;
     display: flex;
+    flex-direction: column;
     justify-content: center;
-    align-items: center;
-    z-index: 20;
-    backdrop-filter: blur(6px);
+    border-right: 1px solid rgba(255, 159, 67, 0.25);
 }
 
-.menu-box {
-    background: rgba(12, 16, 24, 0.92);
-    border: 1px solid rgba(255, 145, 45, 0.65);
-    box-shadow: 0 20px 60px rgba(0, 0, 0, 0.8), 0 0 35px rgba(230, 126, 34, 0.22);
-    border-radius: 16px;
-    padding: 38px 48px;
-    text-align: center;
-    min-width: 360px;
-}
-
-.badge {
-    display: inline-block;
-    font-family: 'Segoe UI', Arial, sans-serif;
+.studio-tag {
     font-size: 11px;
     font-weight: 700;
-    letter-spacing: 2px;
-    color: #f5b041;
-    background: rgba(245, 176, 65, 0.12);
-    border: 1px solid rgba(245, 176, 65, 0.35);
-    padding: 4px 12px;
-    border-radius: 999px;
-    margin-bottom: 14px;
-}
-
-.game-title {
-    font-size: 52px;
-    line-height: 0.92;
-    color: #ffffff;
-    text-shadow: 4px 4px 0 #c0392b, 0 10px 25px rgba(0, 0, 0, 0.85);
-    margin-bottom: 32px;
-    letter-spacing: 2px;
-}
-
-.game-title span {
-    font-size: 32px;
-    color: #2ecc71;
-    text-shadow: 2px 2px 0 #08381d;
-    letter-spacing: 4px;
-}
-
-.menu-box h2 {
+    letter-spacing: 2.4px;
     color: #f39c12;
-    font-size: 26px;
-    margin-bottom: 22px;
-    letter-spacing: 1.5px;
+    margin-bottom: 14px;
+    text-transform: uppercase;
 }
 
-.menu-btn {
-    display: block;
-    width: 100%;
-    padding: 14px 22px;
-    margin: 12px 0;
+.logo-title {
     font-family: 'Arial Black', Impact, sans-serif;
-    font-size: 17px;
-    letter-spacing: 1px;
-    color: #f2f4f4;
-    background: #1d2633;
-    border: 1px solid rgba(255, 255, 255, 0.08);
-    border-radius: 10px;
-    cursor: pointer;
-    transition: transform 0.14s ease, background 0.2s ease, box-shadow 0.2s ease;
-}
-
-.menu-btn:hover {
-    background: #293648;
-    transform: translateY(-2px);
-    box-shadow: 0 8px 20px rgba(0, 0, 0, 0.45);
-}
-
-.menu-btn.primary {
-    background: linear-gradient(135deg, #f39c12 0%, #d35400 100%);
+    font-size: 62px;
+    line-height: 0.9;
+    letter-spacing: 2px;
     color: #ffffff;
-    border: none;
+    text-shadow: 0 6px 28px rgba(0, 0, 0, 0.85), 4px 4px 0 #c0392b;
 }
 
-.menu-btn.primary:hover {
-    background: linear-gradient(135deg, #f5b041 0%, #e67e22 100%);
+.logo-title span {
+    display: inline-block;
+    margin-top: 4px;
+    font-size: 40px;
+    letter-spacing: 5px;
+    color: #2ecc71;
+    text-shadow: 0 4px 20px rgba(0, 0, 0, 0.85), 3px 3px 0 #0a3d20;
 }
 
-.controls-list {
-    list-style: none;
-    text-align: left;
+.logo-sub {
+    margin-top: 14px;
+    margin-bottom: 36px;
+    font-size: 12px;
+    letter-spacing: 2px;
+    color: rgba(236, 240, 241, 0.72);
+    text-transform: uppercase;
+}
+
+.panel-heading {
+    font-family: 'Arial Black', Impact, sans-serif;
+    font-size: 32px;
+    letter-spacing: 2px;
+    color: #ffffff;
     margin-bottom: 24px;
-    font-family: 'Segoe UI', Arial, sans-serif;
-    color: #e5e8e8;
-    font-size: 14px;
 }
 
-.controls-list li {
-    padding: 9px 0;
-    border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+.menu-nav {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+}
+
+.btn-game {
+    position: relative;
+    width: 100%;
+    padding: 16px 22px;
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    font-family: 'Arial Black', Impact, sans-serif;
+    font-size: 18px;
+    letter-spacing: 1.5px;
+    color: #ecf0f1;
+    background: rgba(22, 29, 40, 0.85);
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    border-radius: 6px;
+    cursor: pointer;
+    text-align: left;
+    transition: transform 0.15s ease, background 0.18s ease, border-color 0.18s ease, box-shadow 0.18s ease;
+}
+
+.btn-indicator {
+    width: 8px;
+    height: 18px;
+    border-radius: 2px;
+    background: rgba(255, 255, 255, 0.25);
+    transition: background 0.18s ease, transform 0.18s ease;
+}
+
+.btn-game:hover {
+    background: rgba(36, 48, 66, 0.96);
+    border-color: rgba(243, 156, 18, 0.65);
+    transform: translateX(6px);
+}
+
+.btn-game:hover .btn-indicator {
+    background: #f39c12;
+    transform: scaleY(1.2);
+}
+
+.btn-game.primary {
+    background: linear-gradient(90deg, #e67e22 0%, #c0392b 100%);
+    border-color: rgba(255, 210, 150, 0.45);
+    color: #ffffff;
+    box-shadow: 0 10px 26px rgba(211, 84, 0, 0.35);
+}
+
+.btn-game.primary .btn-indicator {
+    background: #ffffff;
+}
+
+.btn-game.primary:hover {
+    background: linear-gradient(90deg, #f39c12 0%, #e74c3c 100%);
+    box-shadow: 0 12px 30px rgba(230, 126, 34, 0.5);
+}
+
+.keybind-list {
+    list-style: none;
+    margin-bottom: 28px;
+    border-top: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+.keybind-list li {
     display: flex;
     justify-content: space-between;
     align-items: center;
-    gap: 18px;
+    padding: 11px 0;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+    font-size: 14px;
 }
 
-.controls-list span {
-    background: #e67e22;
-    color: #0c1018;
-    font-weight: 700;
-    padding: 3px 9px;
-    border-radius: 5px;
+.keybind-list li span {
+    font-family: 'Arial Black', Impact, sans-serif;
     font-size: 12px;
+    letter-spacing: 0.8px;
+    background: rgba(243, 156, 18, 0.18);
+    color: #f5b041;
+    border: 1px solid rgba(243, 156, 18, 0.45);
+    padding: 4px 10px;
+    border-radius: 4px;
 }
 
+.keybind-list li strong {
+    font-weight: 600;
+    color: #f2f4f4;
+}
+
+.menu-footer {
+    margin-top: 34px;
+    display: flex;
+    gap: 10px;
+    font-size: 11px;
+    letter-spacing: 1.5px;
+    color: rgba(255, 255, 255, 0.45);
+}
+
+/* HUD */
 #hud {
-    position: absolute;
+    position: fixed;
     inset: 0;
     pointer-events: none;
     padding: 24px;
-    z-index: 10;
+    z-index: 15;
 }
 
 .top-right {
@@ -154,6 +212,7 @@ body {
 }
 
 #money {
+    font-family: 'Arial Black', Impact, sans-serif;
     color: #2ecc71;
     font-size: 30px;
     text-shadow: 2px 2px 0 #000, -1px -1px 0 #000, 1px -1px 0 #000, -1px 1px 0 #000;
@@ -168,26 +227,28 @@ body {
 }
 
 #speedometer {
+    font-family: 'Arial Black', Impact, sans-serif;
     color: #ffffff;
     font-size: 15px;
     margin-top: 8px;
-    background: rgba(10, 14, 20, 0.72);
-    border: 1px solid rgba(255, 255, 255, 0.14);
-    padding: 4px 11px;
+    background: rgba(10, 14, 20, 0.75);
+    border: 1px solid rgba(255, 255, 255, 0.16);
+    padding: 5px 12px;
     border-radius: 5px;
     display: inline-block;
     letter-spacing: 1px;
 }
 
 #status-msg {
+    font-family: 'Arial Black', Impact, sans-serif;
     position: absolute;
     bottom: 24px;
     right: 32px;
     color: #ffffff;
     font-size: 17px;
-    background: rgba(10, 14, 20, 0.78);
+    background: rgba(10, 14, 20, 0.8);
     padding: 10px 16px;
-    border-radius: 7px;
+    border-radius: 6px;
     border-left: 4px solid #e67e22;
     letter-spacing: 0.8px;
 }
