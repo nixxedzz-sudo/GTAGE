@@ -17,6 +17,113 @@ body {
     display: block;
 }
 
+.hidden {
+    display: none !important;
+}
+
+/* Overlays de Menu */
+.overlay {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background: radial-gradient(circle, rgba(20, 20, 30, 0.75) 0%, rgba(5, 5, 10, 0.95) 100%);
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    z-index: 10;
+    backdrop-filter: blur(4px);
+}
+
+.menu-box {
+    background: rgba(15, 15, 20, 0.9);
+    border: 2px solid #e67e22;
+    border-radius: 12px;
+    padding: 40px 50px;
+    text-align: center;
+    box-shadow: 0 0 30px rgba(230, 126, 34, 0.3);
+    min-width: 340px;
+}
+
+.game-title {
+    font-size: 52px;
+    line-height: 0.9;
+    color: #fff;
+    text-shadow: 4px 4px 0 #e67e22;
+    margin-bottom: 35px;
+    letter-spacing: 2px;
+}
+
+.game-title span {
+    color: #2ecc71;
+    font-size: 36px;
+    text-shadow: 3px 3px 0 #000;
+}
+
+.menu-box h2 {
+    color: #e67e22;
+    font-size: 28px;
+    margin-bottom: 25px;
+    letter-spacing: 1px;
+}
+
+.menu-btn {
+    display: block;
+    width: 100%;
+    padding: 14px 20px;
+    margin: 12px 0;
+    font-family: 'Arial Black', Impact, sans-serif;
+    font-size: 18px;
+    color: #fff;
+    background: #2c3e50;
+    border: none;
+    border-radius: 6px;
+    cursor: pointer;
+    transition: transform 0.15s, background 0.2s;
+}
+
+.menu-btn:hover {
+    background: #34495e;
+    transform: scale(1.03);
+}
+
+.menu-btn.primary {
+    background: #e67e22;
+    color: #111;
+}
+
+.menu-btn.primary:hover {
+    background: #f39c12;
+}
+
+.controls-list {
+    list-style: none;
+    text-align: left;
+    margin-bottom: 25px;
+    font-family: Arial, sans-serif;
+    color: #ddd;
+    font-size: 15px;
+}
+
+.controls-list li {
+    padding: 8px 0;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+    display: flex;
+    justify-content: space-between;
+    gap: 20px;
+}
+
+.controls-list span {
+    background: #e67e22;
+    color: #111;
+    font-weight: bold;
+    padding: 2px 8px;
+    border-radius: 4px;
+    font-size: 13px;
+}
+
+/* HUD durante o jogo */
 #hud {
     position: absolute;
     top: 0;
@@ -25,6 +132,7 @@ body {
     height: 100%;
     pointer-events: none;
     padding: 20px;
+    z-index: 5;
 }
 
 .top-right {
@@ -58,17 +166,4 @@ body {
     padding: 8px 15px;
     border-radius: 5px;
     border-left: 4px solid #e67e22;
-}
-
-#controls-help {
-    position: absolute;
-    bottom: 20px;
-    left: 20px;
-    color: #eee;
-    font-family: Arial, sans-serif;
-    font-size: 13px;
-    background: rgba(0, 0, 0, 0.65);
-    padding: 12px;
-    border-radius: 6px;
-    line-height: 1.5;
 }
