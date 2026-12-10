@@ -17,8 +17,11 @@
     const audio = new AudioSystem();
     const { colliders, sidewalks, pickups } = buildWorld(scene, renderer);
 
-    function getGroundHeightAt(x, z, radius = 0.25) {
+    const CAR_ROOF_HEIGHT = 1.66;
+
+    function getGroundHeightAt(x, z, radius = 0.25, currentFeetY = 0) {
         let highestY = 0;
+
         for (let i = 0; i < sidewalks.length; i++) {
             const sw = sidewalks[i];
             if (
@@ -32,18 +35,30 @@
                 }
             }
         }
+
+        if (!inCar) {
+            const roofTopY = car.position.y + CAR_ROOF_HEIGHT;
+            const withinCarX = Math.abs(x - car.position.x) < 1.15 + radius * 0.5;
+            const withinCarZ = Math.abs(z - car.position.z) < 2.25 + radius * 0.5;
+            if (withinCarX && withinCarZ && currentFeetY >= roofTopY - 0.35 && roofTopY > highestY) {
+                highestY = roofTopY;
+            }
+        }
+
         return highestY;
     }
 
     const player = new ArticulatedCharacter();
-    player.root.position.set(0, getGroundHeightAt(0, 5.5, 0.35), 5.5);
+    player.root.position.set(0, getGroundHeightAt(0, 5.5, 0.35, 0), 5.5);
     scene.add(player.root);
 
     const car = createSportsCar(renderer);
-    car.position.set(6, getGroundHeightAt(6, 0, 1.4), 0);
+    car.position.set(6, getGroundHeightAt(6, 0, 1.4, 0), 0);
     scene.add(car);
 
     let isPlaying = false;
+    let enteringGame = false;
+    let pointerLockAcquired = false;
     let inCar = false;
     let money = 0;
     let carSpeed = 0;
@@ -63,25 +78,46 @@
     const statusEl = document.getElementById('status-msg');
     const moneyEl = document.getElementById('money');
 
-    function enterGame() {
-        isPlaying = true;
-        mainMenu.classList.add('hidden');
-        controlsModal.classList.add('hidden');
-        hud.classList.remove('hidden');
+    function tryRequestPointerLock() {
         try {
-            audio.init();
-            if (inCar) audio.startCar();
-        } catch (_) {}
-        try {
-            if (renderer.domElement.requestPointerLock) {
-                renderer.domElement.requestPointerLock();
+            if (renderer.domElement && renderer.domElement.requestPointerLock) {
+                const res = renderer.domElement.requestPointerLock();
+                if (res && typeof res.catch === 'function') {
+                    res.catch(() => {});
+                }
             }
         } catch (_) {}
     }
 
+    function enterGame() {
+        enteringGame = true;
+        isPlaying = true;
+        mainMenu.classList.add('hidden');
+        controlsModal.classList.add('hidden');
+        hud.classList.remove('hidden');
+
+        try {
+            audio.init();
+            if (inCar) audio.startCar();
+        } catch (_) {}
+
+        tryRequestPointerLock();
+
+        setTimeout(() => {
+            enteringGame = false;
+        }, 250);
+    }
+
     function openMenu() {
         isPlaying = false;
+        enteringGame = false;
+        pointerLockAcquired = false;
         try { audio.stopCar(); } catch (_) {}
+        try {
+            if (document.pointerLockElement && document.exitPointerLock) {
+                document.exitPointerLock();
+            }
+        } catch (_) {}
         hud.classList.add('hidden');
         controlsModal.classList.add('hidden');
         mainMenu.classList.remove('hidden');
@@ -115,13 +151,20 @@
     });
 
     renderer.domElement.addEventListener('click', () => {
-        if (isPlaying && renderer.domElement.requestPointerLock) {
-            try { renderer.domElement.requestPointerLock(); } catch (_) {}
+        if (isPlaying && document.pointerLockElement !== renderer.domElement) {
+            tryRequestPointerLock();
         }
     });
 
     document.addEventListener('pointerlockchange', () => {
-        if (document.pointerLockElement !== renderer.domElement && isPlaying) {
+        const locked = document.pointerLockElement === renderer.domElement;
+        if (locked) {
+            pointerLockAcquired = true;
+            return;
+        }
+        // Só volta ao menu via pointerlockchange se o pointer lock já tinha sido ativado
+        // e o usuário apertou ESC para soltá-lo durante a partida
+        if (isPlaying && pointerLockAcquired && !enteringGame) {
             openMenu();
         }
     });
@@ -139,10 +182,10 @@
         );
     });
 
-    function getCarBox(margin = 0) {
+    function getCarSideBox() {
         return new THREE.Box3(
-            new THREE.Vector3(car.position.x - 2.15 - margin, car.position.y, car.position.z - 2.45 - margin),
-            new THREE.Vector3(car.position.x + 2.15 + margin, car.position.y + 2.0, car.position.z + 2.45 + margin)
+            new THREE.Vector3(car.position.x - 2.15, car.position.y, car.position.z - 2.45),
+            new THREE.Vector3(car.position.x + 2.15, car.position.y + CAR_ROOF_HEIGHT - 0.18, car.position.z + 2.45)
         );
     }
 
@@ -165,8 +208,11 @@
             if (box.intersectsBox(colliders[i])) return true;
         }
 
-        if (!ignoreCar && !inCar && box.intersectsBox(getCarBox(0))) {
-            return true;
+        if (!ignoreCar && !inCar) {
+            const onRoof = pos.y >= car.position.y + CAR_ROOF_HEIGHT - 0.25;
+            if (!onRoof && box.intersectsBox(getCarSideBox())) {
+                return true;
+            }
         }
 
         return false;
@@ -184,7 +230,7 @@
             const rotated = candidates[i].clone().applyAxisAngle(new THREE.Vector3(0, 1, 0), car.rotation.y);
             const ex = THREE.MathUtils.clamp(car.position.x + rotated.x, -MAP_LIMIT + 3.5, MAP_LIMIT - 3.5);
             const ez = THREE.MathUtils.clamp(car.position.z + rotated.z, -MAP_LIMIT + 3.5, MAP_LIMIT - 3.5);
-            const ey = getGroundHeightAt(ex, ez, 0.35);
+            const ey = getGroundHeightAt(ex, ez, 0.35, 0);
             const testPos = new THREE.Vector3(ex, ey, ez);
 
             if (!collidesAt(testPos, 0.55, ey, true)) {
@@ -194,7 +240,7 @@
 
         const fallbackX = THREE.MathUtils.clamp(car.position.x - 3.3, -MAP_LIMIT + 3.5, MAP_LIMIT - 3.5);
         const fallbackZ = THREE.MathUtils.clamp(car.position.z, -MAP_LIMIT + 3.5, MAP_LIMIT - 3.5);
-        return new THREE.Vector3(fallbackX, getGroundHeightAt(fallbackX, fallbackZ, 0.35), fallbackZ);
+        return new THREE.Vector3(fallbackX, getGroundHeightAt(fallbackX, fallbackZ, 0.35, 0), fallbackZ);
     }
 
     function toggleVehicle() {
@@ -317,7 +363,7 @@
 
             const forward = new THREE.Vector3(0, 0, 1).applyAxisAngle(new THREE.Vector3(0, 1, 0), car.rotation.y);
             const nextPos = car.position.clone().addScaledVector(forward, carSpeed);
-            const targetCarFloor = getGroundHeightAt(nextPos.x, nextPos.z, 1.35);
+            const targetCarFloor = getGroundHeightAt(nextPos.x, nextPos.z, 1.35, 0);
 
             if (!collidesAt(nextPos, 2.2, targetCarFloor, true)) {
                 car.position.x = nextPos.x;
@@ -328,7 +374,7 @@
                 carSpeed = -carSpeed * 0.42;
             }
 
-            const currentCarFloor = getGroundHeightAt(car.position.x, car.position.z, 1.35);
+            const currentCarFloor = getGroundHeightAt(car.position.x, car.position.z, 1.35, 0);
             if (car.position.y > currentCarFloor) {
                 carVelY -= 0.02;
                 car.position.y += carVelY;
@@ -345,7 +391,12 @@
         } else {
             const running = Boolean(keys['ShiftLeft'] || keys['ShiftRight']);
             const moveSpeed = running ? 0.38 : 0.23;
-            const currentFloorY = getGroundHeightAt(player.root.position.x, player.root.position.z, 0.35);
+            const currentFloorY = getGroundHeightAt(
+                player.root.position.x,
+                player.root.position.z,
+                0.35,
+                player.root.position.y
+            );
 
             let inX = 0;
             let inZ = 0;
@@ -362,7 +413,7 @@
                 const nextPos = player.root.position.clone();
                 nextPos.x += Math.sin(angle) * moveSpeed;
                 nextPos.z += Math.cos(angle) * moveSpeed;
-                const nextFloorY = getGroundHeightAt(nextPos.x, nextPos.z, 0.35);
+                const nextFloorY = getGroundHeightAt(nextPos.x, nextPos.z, 0.35, player.root.position.y);
 
                 if (!collidesAt(nextPos, 0.55, Math.max(currentFloorY, nextFloorY), false)) {
                     player.root.position.x = nextPos.x;
@@ -371,10 +422,15 @@
                 }
             }
 
-            const groundUnderPlayer = getGroundHeightAt(player.root.position.x, player.root.position.z, 0.35);
+            const groundUnderPlayer = getGroundHeightAt(
+                player.root.position.x,
+                player.root.position.z,
+                0.35,
+                player.root.position.y
+            );
 
             if (keys['Space'] && isGrounded) {
-                playerVelY = 0.32;
+                playerVelY = 0.36;
                 isGrounded = false;
                 audio.playJump();
             }
