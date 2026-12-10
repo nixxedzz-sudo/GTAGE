@@ -15,26 +15,42 @@
     document.getElementById('game-container').appendChild(renderer.domElement);
 
     const audio = new AudioSystem();
-    const { colliders, pickups } = buildWorld(scene, renderer);
+    const { colliders, sidewalks, pickups } = buildWorld(scene, renderer);
 
-    // Jogador com base dos sapatos exatamente em y = 0.00
+    function getGroundHeightAt(x, z, radius = 0.25) {
+        let highestY = 0;
+        for (let i = 0; i < sidewalks.length; i++) {
+            const sw = sidewalks[i];
+            if (
+                x + radius > sw.minX &&
+                x - radius < sw.maxX &&
+                z + radius > sw.minZ &&
+                z - radius < sw.maxZ
+            ) {
+                if (sw.topY > highestY) {
+                    highestY = sw.topY;
+                }
+            }
+        }
+        return highestY;
+    }
+
     const player = new ArticulatedCharacter();
-    player.root.position.set(0, 0, 5.5);
+    player.root.position.set(0, getGroundHeightAt(0, 5.5, 0.35), 5.5);
     scene.add(player.root);
 
-    // Carro com rodas apoiadas exatamente em y = 0.00
     const car = createSportsCar(renderer);
-    car.position.set(6, 0, 0);
+    car.position.set(6, getGroundHeightAt(6, 0, 1.4), 0);
     scene.add(car);
 
     let isPlaying = false;
     let inCar = false;
     let money = 0;
     let carSpeed = 0;
+    let carVelY = 0;
     let playerVelY = 0;
     let isGrounded = true;
 
-    // Câmera livre: yaw (horizontal 360°) e pitch (vertical: olhar para cima e para baixo)
     let cameraYaw = 0;
     let cameraPitch = 0.24;
     let menuAngle = 0;
@@ -110,7 +126,6 @@
         }
     });
 
-    // Movimento livre do mouse (horizontal 360° e vertical limitada entre olhar pro chão e pro céu)
     document.addEventListener('mousemove', (e) => {
         if (!isPlaying) return;
         const activeLock = document.pointerLockElement === renderer.domElement || e.buttons > 0;
@@ -138,10 +153,11 @@
             inCar = false;
             player.root.visible = true;
             const offset = new THREE.Vector3(-2.6, 0, 0).applyAxisAngle(new THREE.Vector3(0, 1, 0), car.rotation.y);
-            player.root.position.copy(car.position).add(offset);
-            player.root.position.x = THREE.MathUtils.clamp(player.root.position.x, -MAP_LIMIT + 3.5, MAP_LIMIT - 3.5);
-            player.root.position.z = THREE.MathUtils.clamp(player.root.position.z, -MAP_LIMIT + 3.5, MAP_LIMIT - 3.5);
-            player.root.position.y = 0;
+            const exitX = THREE.MathUtils.clamp(car.position.x + offset.x, -MAP_LIMIT + 3.5, MAP_LIMIT - 3.5);
+            const exitZ = THREE.MathUtils.clamp(car.position.z + offset.z, -MAP_LIMIT + 3.5, MAP_LIMIT - 3.5);
+            player.root.position.set(exitX, getGroundHeightAt(exitX, exitZ, 0.35), exitZ);
+            playerVelY = 0;
+            isGrounded = true;
             statusEl.innerText = 'A PÉ';
             statusEl.style.borderLeftColor = '#e67e22';
             speedEl.innerText = '0 KM/H';
@@ -152,12 +168,12 @@
 
     function getCarBox() {
         return new THREE.Box3(
-            new THREE.Vector3(car.position.x - 2.25, 0, car.position.z - 2.55),
-            new THREE.Vector3(car.position.x + 2.25, 2.0, car.position.z + 2.55)
+            new THREE.Vector3(car.position.x - 2.25, car.position.y, car.position.z - 2.55),
+            new THREE.Vector3(car.position.x + 2.25, car.position.y + 2.0, car.position.z + 2.55)
         );
     }
 
-    function collidesAt(pos, radius, ignoreCar = false) {
+    function collidesAt(pos, radius, floorY, ignoreCar = false) {
         if (
             pos.x - radius < -MAP_LIMIT + 2.3 ||
             pos.x + radius > MAP_LIMIT - 2.3 ||
@@ -168,8 +184,8 @@
         }
 
         const box = new THREE.Box3(
-            new THREE.Vector3(pos.x - radius, 0, pos.z - radius),
-            new THREE.Vector3(pos.x + radius, 2.5, pos.z + radius)
+            new THREE.Vector3(pos.x - radius, floorY + 0.08, pos.z - radius),
+            new THREE.Vector3(pos.x + radius, floorY + 2.5, pos.z + radius)
         );
 
         for (let i = 0; i < colliders.length; i++) {
@@ -183,7 +199,6 @@
         return false;
     }
 
-    // Impede a câmera de entrar dentro de muros ou prédios (raycast + passo seguro)
     function resolveCameraPosition(targetPos, yaw, pitch, maxDist) {
         const pivot = new THREE.Vector3(targetPos.x, targetPos.y + 1.45, targetPos.z);
 
@@ -196,11 +211,9 @@
             pivot.z + Math.cos(yaw) * -horizDist
         );
 
-        // Mantém a câmera dentro do perímetro da barreira
         desired.x = THREE.MathUtils.clamp(desired.x, -MAP_LIMIT + 2.6, MAP_LIMIT - 2.6);
         desired.z = THREE.MathUtils.clamp(desired.z, -MAP_LIMIT + 2.6, MAP_LIMIT - 2.6);
 
-        // Avança a partir do alvo até a posição desejada e para antes de encostar em prédio/muro
         const dir = desired.clone().sub(pivot);
         const totalLen = dir.length();
         if (totalLen > 0.001) {
@@ -280,19 +293,35 @@
 
             const forward = new THREE.Vector3(0, 0, 1).applyAxisAngle(new THREE.Vector3(0, 1, 0), car.rotation.y);
             const nextPos = car.position.clone().addScaledVector(forward, carSpeed);
+            const targetCarFloor = getGroundHeightAt(nextPos.x, nextPos.z, 1.35);
 
-            if (!collidesAt(nextPos, 2.2, true)) {
-                car.position.copy(nextPos);
+            if (!collidesAt(nextPos, 2.2, targetCarFloor, true)) {
+                car.position.x = nextPos.x;
+                car.position.z = nextPos.z;
             } else {
                 const impact = Math.abs(carSpeed) / maxSpeed;
                 if (impact > 0.14) audio.playCrash(impact);
                 carSpeed = -carSpeed * 0.42;
             }
 
+            const currentCarFloor = getGroundHeightAt(car.position.x, car.position.z, 1.35);
+            if (car.position.y > currentCarFloor) {
+                carVelY -= 0.02;
+                car.position.y += carVelY;
+                if (car.position.y <= currentCarFloor) {
+                    car.position.y = currentCarFloor;
+                    carVelY = 0;
+                }
+            } else {
+                car.position.y = currentCarFloor;
+                carVelY = 0;
+            }
+
             resolveCameraPosition(car.position, car.rotation.y + cameraYaw, cameraPitch, 10.5);
         } else {
             const running = Boolean(keys['ShiftLeft'] || keys['ShiftRight']);
             const moveSpeed = running ? 0.38 : 0.23;
+            const currentFloorY = getGroundHeightAt(player.root.position.x, player.root.position.z, 0.35);
 
             let inX = 0;
             let inZ = 0;
@@ -309,12 +338,16 @@
                 const nextPos = player.root.position.clone();
                 nextPos.x += Math.sin(angle) * moveSpeed;
                 nextPos.z += Math.cos(angle) * moveSpeed;
+                const nextFloorY = getGroundHeightAt(nextPos.x, nextPos.z, 0.35);
 
-                if (!collidesAt(nextPos, 0.55, false)) {
-                    player.root.position.copy(nextPos);
+                if (!collidesAt(nextPos, 0.55, Math.max(currentFloorY, nextFloorY), false)) {
+                    player.root.position.x = nextPos.x;
+                    player.root.position.z = nextPos.z;
                     moved = true;
                 }
             }
+
+            const groundUnderPlayer = getGroundHeightAt(player.root.position.x, player.root.position.z, 0.35);
 
             if (keys['Space'] && isGrounded) {
                 playerVelY = 0.32;
@@ -323,10 +356,11 @@
             }
 
             player.root.position.y += playerVelY;
-            if (player.root.position.y > 0) {
+            if (player.root.position.y > groundUnderPlayer) {
                 playerVelY -= 0.015;
+                isGrounded = false;
             } else {
-                player.root.position.y = 0;
+                player.root.position.y = groundUnderPlayer;
                 playerVelY = 0;
                 isGrounded = true;
             }
