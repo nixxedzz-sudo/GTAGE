@@ -7,20 +7,38 @@
     <link rel="stylesheet" href="style.css">
 </head>
 <body>
+    <!-- Menu Principal -->
+    <div id="main-menu" class="overlay">
+        <div class="menu-box">
+            <h1 class="game-title">VICE<br><span>WEB 3D</span></h1>
+            <button id="btn-play" class="menu-btn primary">JOGAR</button>
+            <button id="btn-controls" class="menu-btn">CONTROLES</button>
+        </div>
+    </div>
+
+    <!-- Tela de Controles (Oculta inicialmente) -->
+    <div id="controls-modal" class="overlay hidden">
+        <div class="menu-box">
+            <h2>CONTROLES</h2>
+            <ul class="controls-list">
+                <li><span>W, A, S, D</span> Mover / Dirigir</li>
+                <li><span>ESPAÇO</span> Pular / Freio de mão</li>
+                <li><span>F</span> Entrar / Sair do carro</li>
+                <li><span>H</span> Buzinar (no carro)</li>
+                <li><span>MOUSE</span> Girar câmera (clique na tela)</li>
+                <li><span>ESC</span> Pausar / Voltar ao menu</li>
+            </ul>
+            <button id="btn-back" class="menu-btn primary">VOLTAR</button>
+        </div>
+    </div>
+
     <!-- Interface do Usuário (HUD) -->
-    <div id="hud">
+    <div id="hud" class="hidden">
         <div class="top-right">
             <div id="money">$ 000000</div>
             <div id="wanted">★☆☆☆☆</div>
         </div>
         <div id="status-msg">A pé</div>
-        <div id="controls-help">
-            <strong>Controles:</strong><br>
-            W, A, S, D: Mover / Dirigir<br>
-            Espaço: Pular / Freio de mão<br>
-            F: Entrar / Sair do carro<br>
-            Mouse: Girar câmera (clique na tela)
-        </div>
     </div>
 
     <!-- Container do Jogo 3D -->
