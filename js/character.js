@@ -1,6 +1,6 @@
-import * as THREE from 'three';
+window.Game = window.Game || {};
 
-export class ArticulatedCharacter {
+window.Game.ArticulatedCharacter = class ArticulatedCharacter {
     constructor() {
         this.root = new THREE.Group();
         this.walkPhase = 0;
@@ -11,9 +11,9 @@ export class ArticulatedCharacter {
         const hairMat = new THREE.MeshStandardMaterial({ color: 0x1b1817, roughness: 0.8 });
         const shoeMat = new THREE.MeshStandardMaterial({ color: 0x171a1e, roughness: 0.75 });
 
-        // Tronco e Cabeça
-        this.torso = new THREE.Mesh(new THREE.CapsuleGeometry(0.28, 0.58, 8, 16), jacketMat);
-        this.torso.position.y = 1.25;
+        // Tronco e Cabeça (compatível com Three.js r128)
+        this.torso = new THREE.Mesh(new THREE.CylinderGeometry(0.26, 0.23, 0.9, 16), jacketMat);
+        this.torso.position.y = 1.28;
         this.torso.castShadow = true;
 
         this.headGroup = new THREE.Group();
@@ -30,25 +30,25 @@ export class ArticulatedCharacter {
 
         this.headGroup.add(headMesh, hairMesh);
 
-        // Braços articulados (pivô no ombro)
+        // Braços articulados
         this.leftArmPivot = new THREE.Group();
-        this.leftArmPivot.position.set(0.36, 1.56, 0);
-        const lArm = new THREE.Mesh(new THREE.CapsuleGeometry(0.09, 0.46, 6, 12), skinMat);
-        lArm.position.y = -0.28;
+        this.leftArmPivot.position.set(0.35, 1.62, 0);
+        const lArm = new THREE.Mesh(new THREE.CylinderGeometry(0.085, 0.075, 0.62, 12), skinMat);
+        lArm.position.y = -0.31;
         lArm.castShadow = true;
         this.leftArmPivot.add(lArm);
 
         this.rightArmPivot = new THREE.Group();
-        this.rightArmPivot.position.set(-0.36, 1.56, 0);
-        const rArm = new THREE.Mesh(new THREE.CapsuleGeometry(0.09, 0.46, 6, 12), skinMat);
-        rArm.position.y = -0.28;
+        this.rightArmPivot.position.set(-0.35, 1.62, 0);
+        const rArm = new THREE.Mesh(new THREE.CylinderGeometry(0.085, 0.075, 0.62, 12), skinMat);
+        rArm.position.y = -0.31;
         rArm.castShadow = true;
         this.rightArmPivot.add(rArm);
 
-        // Pernas articuladas (pivô no quadril)
+        // Pernas articuladas
         this.leftLegPivot = new THREE.Group();
-        this.leftLegPivot.position.set(0.14, 0.92, 0);
-        const lLeg = new THREE.Mesh(new THREE.CapsuleGeometry(0.115, 0.54, 6, 12), jeansMat);
+        this.leftLegPivot.position.set(0.14, 0.86, 0);
+        const lLeg = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.095, 0.72, 12), jeansMat);
         lLeg.position.y = -0.36;
         lLeg.castShadow = true;
         const lShoe = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.14, 0.36), shoeMat);
@@ -57,8 +57,8 @@ export class ArticulatedCharacter {
         this.leftLegPivot.add(lLeg, lShoe);
 
         this.rightLegPivot = new THREE.Group();
-        this.rightLegPivot.position.set(-0.14, 0.92, 0);
-        const rLeg = new THREE.Mesh(new THREE.CapsuleGeometry(0.115, 0.54, 6, 12), jeansMat);
+        this.rightLegPivot.position.set(-0.14, 0.86, 0);
+        const rLeg = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.095, 0.72, 12), jeansMat);
         rLeg.position.y = -0.36;
         rLeg.castShadow = true;
         const rShoe = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.14, 0.36), shoeMat);
@@ -78,7 +78,6 @@ export class ArticulatedCharacter {
 
     updateAnimation(speedRatio, isGrounded, onStep) {
         if (!isGrounded) {
-            // Pose no ar durante o pulo
             this.leftLegPivot.rotation.x = -0.45;
             this.rightLegPivot.rotation.x = 0.35;
             this.leftArmPivot.rotation.x = 0.55;
@@ -96,21 +95,18 @@ export class ArticulatedCharacter {
             this.leftArmPivot.rotation.x = -swing * 0.78;
             this.rightArmPivot.rotation.x = swing * 0.78;
 
-            // Balanço vertical sutil do corpo
-            this.torso.position.y = 1.25 + Math.abs(Math.cos(this.walkPhase)) * 0.04;
+            this.torso.position.y = 1.28 + Math.abs(Math.cos(this.walkPhase)) * 0.04;
 
-            // Dispara som de passo nos cruzamentos de fase
             if (Math.floor(prevPhase / Math.PI) !== Math.floor(this.walkPhase / Math.PI)) {
                 if (onStep) onStep(speedRatio > 0.65);
             }
         } else {
-            // Respiração idle suave
             this.walkPhase += 0.03;
             this.leftLegPivot.rotation.x *= 0.8;
             this.rightLegPivot.rotation.x *= 0.8;
             this.leftArmPivot.rotation.x = Math.sin(this.walkPhase) * 0.04;
             this.rightArmPivot.rotation.x = -Math.sin(this.walkPhase) * 0.04;
-            this.torso.position.y = 1.25 + Math.sin(this.walkPhase * 2) * 0.01;
+            this.torso.position.y = 1.28 + Math.sin(this.walkPhase * 2) * 0.01;
         }
     }
-}
+};
