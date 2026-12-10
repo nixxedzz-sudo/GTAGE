@@ -249,6 +249,7 @@ window.Game.MAP_LIMIT = 205;
         const MAP_LIMIT = window.Game.MAP_LIMIT;
         const anisotropy = Math.min(renderer.capabilities.getMaxAnisotropy(), 16);
         const colliders = [];
+        const sidewalks = [];
         const pickups = [];
 
         scene.background = new THREE.Color(0x7fb3d5);
@@ -335,30 +336,39 @@ window.Game.MAP_LIMIT = 205;
         const blockSize = 30;
         const streetWidth = 14;
         const gridCount = 4;
+        const sidewalkHeight = 0.45;
 
         for (let gx = -gridCount; gx <= gridCount; gx++) {
             for (let gz = -gridCount; gz <= gridCount; gz++) {
                 const cx = gx * (blockSize + streetWidth);
                 const cz = gz * (blockSize + streetWidth);
 
-                const sw = new THREE.Mesh(new THREE.BoxGeometry(blockSize, 0.45, blockSize), sidewalkMat);
-                sw.position.set(cx, 0.225, cz);
+                const sw = new THREE.Mesh(new THREE.BoxGeometry(blockSize, sidewalkHeight, blockSize), sidewalkMat);
+                sw.position.set(cx, sidewalkHeight / 2, cz);
                 sw.receiveShadow = true;
                 sw.castShadow = true;
                 scene.add(sw);
+
+                sidewalks.push({
+                    minX: cx - blockSize / 2,
+                    maxX: cx + blockSize / 2,
+                    minZ: cz - blockSize / 2,
+                    maxZ: cz + blockSize / 2,
+                    topY: sidewalkHeight
+                });
 
                 if (gx === 0 && gz === 0) continue;
 
                 const height = Math.floor(hash2D(gx + 31, gz + 47) * 28) + 14;
                 const mat = facadeMats[Math.abs(gx * 5 + gz * 9) % facadeMats.length];
                 const bldg = new THREE.Mesh(new THREE.BoxGeometry(blockSize - 4, height, blockSize - 4), mat);
-                bldg.position.set(cx, height / 2 + 0.45, cz);
+                bldg.position.set(cx, height / 2 + sidewalkHeight, cz);
                 bldg.castShadow = true;
                 bldg.receiveShadow = true;
                 scene.add(bldg);
 
                 const roof = new THREE.Mesh(new THREE.BoxGeometry(blockSize - 3.2, 0.75, blockSize - 3.2), roofMat);
-                roof.position.set(cx, height + 0.82, cz);
+                roof.position.set(cx, height + sidewalkHeight + 0.37, cz);
                 roof.castShadow = true;
                 scene.add(roof);
 
@@ -375,7 +385,7 @@ window.Game.MAP_LIMIT = 205;
                     crown.castShadow = true;
 
                     tree.add(trunk, crown);
-                    tree.position.set(cx + blockSize / 2 - 2.2, 0.45, cz + blockSize / 2 - 2.2);
+                    tree.position.set(cx + blockSize / 2 - 2.2, sidewalkHeight, cz + blockSize / 2 - 2.2);
                     scene.add(tree);
                 }
 
@@ -405,6 +415,6 @@ window.Game.MAP_LIMIT = 205;
             }
         }
 
-        return { colliders, pickups };
+        return { colliders, sidewalks, pickups };
     };
 })();
