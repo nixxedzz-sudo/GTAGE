@@ -139,37 +139,10 @@
         );
     });
 
-    function toggleVehicle() {
-        if (!inCar) {
-            if (player.root.position.distanceTo(car.position) < 4.9) {
-                inCar = true;
-                player.root.visible = false;
-                statusEl.innerText = 'DIRIGINDO — ESPORTIVO';
-                statusEl.style.borderLeftColor = '#e74c3c';
-                audio.playDoor();
-                audio.startCar();
-            }
-        } else {
-            inCar = false;
-            player.root.visible = true;
-            const offset = new THREE.Vector3(-2.6, 0, 0).applyAxisAngle(new THREE.Vector3(0, 1, 0), car.rotation.y);
-            const exitX = THREE.MathUtils.clamp(car.position.x + offset.x, -MAP_LIMIT + 3.5, MAP_LIMIT - 3.5);
-            const exitZ = THREE.MathUtils.clamp(car.position.z + offset.z, -MAP_LIMIT + 3.5, MAP_LIMIT - 3.5);
-            player.root.position.set(exitX, getGroundHeightAt(exitX, exitZ, 0.35), exitZ);
-            playerVelY = 0;
-            isGrounded = true;
-            statusEl.innerText = 'A PÉ';
-            statusEl.style.borderLeftColor = '#e67e22';
-            speedEl.innerText = '0 KM/H';
-            audio.playDoor();
-            audio.stopCar();
-        }
-    }
-
-    function getCarBox() {
+    function getCarBox(margin = 0) {
         return new THREE.Box3(
-            new THREE.Vector3(car.position.x - 2.25, car.position.y, car.position.z - 2.55),
-            new THREE.Vector3(car.position.x + 2.25, car.position.y + 2.0, car.position.z + 2.55)
+            new THREE.Vector3(car.position.x - 2.15 - margin, car.position.y, car.position.z - 2.45 - margin),
+            new THREE.Vector3(car.position.x + 2.15 + margin, car.position.y + 2.0, car.position.z + 2.45 + margin)
         );
     }
 
@@ -192,11 +165,62 @@
             if (box.intersectsBox(colliders[i])) return true;
         }
 
-        if (!ignoreCar && !inCar && box.intersectsBox(getCarBox())) {
+        if (!ignoreCar && !inCar && box.intersectsBox(getCarBox(0))) {
             return true;
         }
 
         return false;
+    }
+
+    function findSafeExitPosition() {
+        const candidates = [
+            new THREE.Vector3(-3.3, 0, 0),
+            new THREE.Vector3(3.3, 0, 0),
+            new THREE.Vector3(0, 0, -3.6),
+            new THREE.Vector3(0, 0, 3.6)
+        ];
+
+        for (let i = 0; i < candidates.length; i++) {
+            const rotated = candidates[i].clone().applyAxisAngle(new THREE.Vector3(0, 1, 0), car.rotation.y);
+            const ex = THREE.MathUtils.clamp(car.position.x + rotated.x, -MAP_LIMIT + 3.5, MAP_LIMIT - 3.5);
+            const ez = THREE.MathUtils.clamp(car.position.z + rotated.z, -MAP_LIMIT + 3.5, MAP_LIMIT - 3.5);
+            const ey = getGroundHeightAt(ex, ez, 0.35);
+            const testPos = new THREE.Vector3(ex, ey, ez);
+
+            if (!collidesAt(testPos, 0.55, ey, true)) {
+                return testPos;
+            }
+        }
+
+        const fallbackX = THREE.MathUtils.clamp(car.position.x - 3.3, -MAP_LIMIT + 3.5, MAP_LIMIT - 3.5);
+        const fallbackZ = THREE.MathUtils.clamp(car.position.z, -MAP_LIMIT + 3.5, MAP_LIMIT - 3.5);
+        return new THREE.Vector3(fallbackX, getGroundHeightAt(fallbackX, fallbackZ, 0.35), fallbackZ);
+    }
+
+    function toggleVehicle() {
+        if (!inCar) {
+            if (player.root.position.distanceTo(car.position) < 5.2) {
+                inCar = true;
+                player.root.visible = false;
+                statusEl.innerText = 'DIRIGINDO — ESPORTIVO';
+                statusEl.style.borderLeftColor = '#e74c3c';
+                audio.playDoor();
+                audio.startCar();
+            }
+        } else {
+            inCar = false;
+            carSpeed = 0;
+            player.root.visible = true;
+            const exitPos = findSafeExitPosition();
+            player.root.position.copy(exitPos);
+            playerVelY = 0;
+            isGrounded = true;
+            statusEl.innerText = 'A PÉ';
+            statusEl.style.borderLeftColor = '#e67e22';
+            speedEl.innerText = '0 KM/H';
+            audio.playDoor();
+            audio.stopCar();
+        }
     }
 
     function resolveCameraPosition(targetPos, yaw, pitch, maxDist) {
