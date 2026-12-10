@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Mini GTA 3D - Web</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <!-- Interface do Usuário (HUD) -->
+    <div id="hud">
+        <div class="top-right">
+            <div id="money">$ 000000</div>
+            <div id="wanted">★☆☆☆☆</div>
+        </div>
+        <div id="status-msg">A pé</div>
+        <div id="controls-help">
+            <strong>Controles:</strong><br>
+            W, A, S, D: Mover / Dirigir<br>
+            Espaço: Pular / Freio de mão<br>
+            F: Entrar / Sair do carro<br>
+            Mouse: Girar câmera (clique na tela)
+        </div>
+    </div>
+
+    <!-- Container do Jogo 3D -->
+    <div id="game-container"></div>
+
+    <!-- Importação do Three.js via CDN -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <script src="game.js"></script>
+</body>
+</html>
